@@ -1,0 +1,12 @@
+[workspace]
+resolver = "3"
+members = ["term-tagger"]
+
+[workspace.package]
+version = "0.0.1"
+authors = ["Kikuo Emoto <kemoto@codemonger.io>"]
+description = "Tag terms"
+edition = "2024"
+
+[workspace.dependencies]
+proptest = "1.11.0"

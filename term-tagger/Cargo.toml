@@ -1,0 +1,12 @@
+[package]
+name = "term-tagger"
+description = "Tags terms in a text"
+
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+
+[dependencies]
+
+[dev-dependencies]
+proptest.workspace = true
