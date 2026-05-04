@@ -1,0 +1,15 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 1ac2f783dbaa5372f42c2cd6a87213066da55e66c79d1f4fb41249c053bb3b4c # shrinks to n = 1
+cc 37e04838278081f26d0f069bf574c2564933bfab167600085d299df2c27060d1 # shrinks to cost = Cost { consecutive_insertions: 0, insertions: 0, consecutive_deletions: 0, deletions: 0, substitutions: 0, truncations: 0, consecutive_errors: 0, max_consecutive_errors: 0 }
+cc f31ed392b03ae1b5da8539b0c70e85f38a425f86465afa5aa59bed331fdc0fe6 # shrinks to cost = Cost { consecutive_insertions: 0, insertions: 0, consecutive_deletions: 0, deletions: 0, substitutions: 0, truncations: 0, consecutive_errors: 0, max_consecutive_errors: 0 }
+cc 9479e47e9f0b6b590523109d6e23dce16903c1b138f8b000d55cdab9662ad068 # shrinks to cost = Cost { consecutive_insertions: 0, insertions: 0, consecutive_deletions: 0, deletions: 0, substitutions: 0, truncations: 0, consecutive_errors: 0, max_consecutive_errors: 0 }
+cc 447b0af9a4e19c07910808b2a310777fd08683b518ad70afd559b0f708a4ce03 # shrinks to cost = Cost { consecutive_insertions: 0, insertions: 0, consecutive_deletions: 13241283639066539069, deletions: 5205460434643012547, substitutions: 0, truncations: 0, consecutive_errors: 0, max_consecutive_errors: 0 }
+cc 14a6a742e5dec69c731b66c5e169c9a3fde45ca733fa2a31f4ef0236852e8bb8 # shrinks to cost = Cost { consecutive_insertions: 0, insertions: 0, consecutive_deletions: 4829474897146946356, deletions: 0, substitutions: 0, truncations: 0, consecutive_errors: 0, max_consecutive_errors: 0 }
+cc d7865dce8c66b8ad0e473c83841b583a4cdc808c2bc3ae0afed2df897f4b8636 # shrinks to cost = Cost { consecutive_insertions: 0, insertions: 0, consecutive_deletions: 0, deletions: 0, substitutions: 0, truncations: 1, consecutive_errors: 0, max_consecutive_errors: 0 }
+cc dda8ed81735cd47dce3d4109911e15782c278b0c6aad9d139ddcd766979e5210 # shrinks to cost = Cost { consecutive_insertions: 13370362146621474109, insertions: 17851264410976174516, consecutive_deletions: 9223372036854775807, deletions: 9223372036854775807, substitutions: 9223372036854775807, truncations: 9223372036854775807, consecutive_errors: 13370362146621474109, max_consecutive_errors: 13370362146621474109 }, n = 9223372036854775807
+cc 6866ca3086fceacdc5f36dbe81bb110bfdec37299651f974e54612b499815540 # shrinks to cost = Cost { consecutive_insertions: 8812737565467825335, insertions: 13883237828740533867, consecutive_deletions: 0, deletions: 0, substitutions: 0, truncations: 0, consecutive_errors: 8812737565467825335, max_consecutive_errors: 8812737565467825335 }, n = 0
