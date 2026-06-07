@@ -2,6 +2,7 @@
 
 pub mod cost;
 pub mod dictionary;
+pub mod matcher;
 
 #[cfg(test)]
 pub(crate) mod proptest;

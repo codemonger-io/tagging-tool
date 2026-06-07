@@ -3,6 +3,7 @@
 use std::cmp::Ordering;
 
 pub mod char;
+pub mod compiler;
 
 /// Dictionary of terms.
 ///
@@ -51,7 +52,17 @@ where
 #[derive(Clone, Debug, PartialEq)]
 pub struct Term<S, T = ()> {
     symbols: Vec<QuantifiedSymbol<S>>,
-    tag: T,
+
+    /// Tag associated with the term.
+    pub tag: T,
+}
+
+impl<S, T> Term<S, T> {
+    /// Returns the length of the term in terms of the number of symbols.
+    #[inline]
+    pub fn len(&self) -> usize {
+        self.symbols.len()
+    }
 }
 
 impl<S, T> PartialOrd for Term<S, T>
@@ -90,7 +101,7 @@ impl<S, T> IntoTerm<S> for Term<S, T> {
 /// `S` is supposed to be [`IntoTerm`].
 ///
 /// `T` is the type of the tag.
-pub struct WithTag<S, T>(S, T);
+pub struct WithTag<S, T>(pub S, pub T);
 
 impl<S, T, ST, U> IntoTerm<ST> for WithTag<S, T>
 where
@@ -203,43 +214,74 @@ where
     }
 }
 
+// Generates arbitrary SymbolClass for property-based testing.
+#[cfg(test)]
+impl<S> proptest::arbitrary::Arbitrary for SymbolClass<S>
+where
+    S: proptest::arbitrary::Arbitrary + 'static,
+{
+    type Parameters = ();
+    type Strategy = proptest::strategy::BoxedStrategy<Self>;
+
+    fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
+        use proptest::prelude::*;
+
+        prop_oneof![
+            any::<S>().prop_map(SymbolClass::Exact),
+            any::<(S, S)>().prop_map(|(s1, s2)| SymbolClass::Alternative(s1, s2)),
+        ].boxed()
+    }
+}
+
+// Generates arbitrary QuantifiedSymbol for property-based testing.
+#[cfg(test)]
+impl<S> proptest::arbitrary::Arbitrary for QuantifiedSymbol<S>
+where
+    S: proptest::arbitrary::Arbitrary + 'static,
+{
+    type Parameters = ();
+    type Strategy = proptest::strategy::BoxedStrategy<Self>;
+
+    fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
+        use proptest::prelude::*;
+
+        prop_oneof![
+            any::<SymbolClass<S>>().prop_map(QuantifiedSymbol::One),
+            any::<SymbolClass<S>>().prop_map(QuantifiedSymbol::OneOrMore),
+        ].boxed()
+    }
+}
+
+// Generates arbitrary Term for property-based testing.
+#[cfg(test)]
+impl<S, T> proptest::arbitrary::Arbitrary for Term<S, T>
+where
+    S: proptest::arbitrary::Arbitrary + 'static,
+    T: proptest::arbitrary::Arbitrary + 'static,
+{
+    type Parameters = ();
+    type Strategy = proptest::strategy::BoxedStrategy<Self>;
+
+    fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
+        use proptest::prelude::*;
+
+        (
+            prop::collection::vec(any::<QuantifiedSymbol<S>>(), 1..10),
+            any::<T>(),
+        )
+            .prop_map(|(symbols, tag)| Self {
+                symbols,
+                tag,
+            })
+            .boxed()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use proptest::prelude::*;
 
     use super::*;
-
-    // Arbitrary SymbolClass.
-    impl<S> Arbitrary for SymbolClass<S>
-    where
-        S: Arbitrary + 'static,
-    {
-        type Parameters = ();
-        type Strategy = BoxedStrategy<Self>;
-
-        fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
-            prop_oneof![
-                any::<S>().prop_map(SymbolClass::Exact),
-                any::<(S, S)>().prop_map(|(s1, s2)| SymbolClass::Alternative(s1, s2)),
-            ].boxed()
-        }
-    }
-
-    // Arbitrary QuantifiedSymbol.
-    impl<S> Arbitrary for QuantifiedSymbol<S>
-    where
-        S: Arbitrary + 'static,
-    {
-        type Parameters = ();
-        type Strategy = BoxedStrategy<Self>;
-
-        fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {
-            prop_oneof![
-                any::<SymbolClass<S>>().prop_map(QuantifiedSymbol::One),
-                any::<SymbolClass<S>>().prop_map(QuantifiedSymbol::OneOrMore),
-            ].boxed()
-        }
-    }
 
     fn two_distinct_values<T>() -> impl Strategy<Value = (T, T)>
     where
@@ -461,6 +503,15 @@ mod tests {
                     .zip(dictionary.terms.iter().skip(1))
                     .all(|(t1, t2)| t1 < t2),
             );
+        }
+
+        #[test]
+        fn test_term_len(
+            ss in prop::collection::vec(any::<QuantifiedSymbol<char>>(), 0..10),
+            tag in any::<u128>(),
+        ) {
+            assert_eq!(Term { symbols: ss.clone(), tag: () }.len(), ss.len());
+            assert_eq!(Term { symbols: ss.clone(), tag }.len(), ss.len());
         }
 
         #[test]
