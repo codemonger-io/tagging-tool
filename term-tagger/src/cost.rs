@@ -220,18 +220,22 @@ pub enum CostDelta {
 }
 
 /// Cost strategy.
+#[derive(Clone, Debug)]
 pub struct CostStrategy {
     /// Maximum number of consecutive errors.
     ///
     /// [`Cost`] that has consecutive errors more than this value will be
     /// evaluated as infinite cost (`f64::INFINITY`).
     pub max_consecutive_errors: usize,
+    /// Arc cost for the tagger.
+    pub tagger_arc_cost: f64,
 }
 
 impl Default for CostStrategy {
     fn default() -> Self {
         Self {
             max_consecutive_errors: Self::DEFAULT_MAX_CONSECUTIVE_ERRORS,
+            tagger_arc_cost: Self::DEFAULT_TAGGER_ARC_COST,
         }
     }
 }
@@ -242,6 +246,72 @@ impl CostStrategy {
     /// The number `3` is chosen to tolerate three errors to allow a
     /// substitution of an article *a* with *the* in English.
     pub const DEFAULT_MAX_CONSECUTIVE_ERRORS: usize = 3;
+
+    /// Default arc cost for the tagger.
+    ///
+    /// The value was chosen so that the tagger tolerates:
+    /// 1. no insertion or substitution in a 3-letter term
+    /// 2. up to one insertion or substitution in a 4-letter term
+    /// 3. up to two insertions or substitutions in a 7-letter term
+    /// 4. up to three insertions or substitutions in a 11-letter term
+    ///
+    /// Suppose the arc cost is `a`.
+    /// An `N`-letter term is represented by `N` distinct symbols and `N - 1`
+    /// arcs if there is no match.
+    /// If any term has `k` insertions, the cost will be `k`.
+    /// If `N`-letter term has `k` insertions, the input is consisted of
+    /// `N + k` symbols.
+    /// So the total arc cost is `a * (N - 1 + k)`.
+    /// To satisfy the conditions above, `a` must be:
+    ///
+    /// 1. `a*(N-1+k) < k`
+    ///    → `a < k/(N-1+k)` for `N=3` and `k=1`
+    ///    → `a < 1/3`
+    ///    → `a < 0.333...`
+    ///
+    /// 2. `k < a*(N-1+k)`
+    ///    → `k/(N-1+k) < a` for `N=4` and `k=1`
+    ///    → `1/4 < a`
+    ///    → `0.25 < a`
+    ///
+    ///    `a*(N-1+k) < k`
+    ///    → `a < k/(N-1+k)` for `N=4` and `k=2`
+    ///    → `a < 2/5`
+    ///    → `a < 0.4`
+    ///
+    /// 3. `k/(N-1+k) < a` for `N=7` and `k=2`
+    ///    → `2/8 < a`
+    ///    → `1/4 < a`
+    ///    → `0.25 < a`
+    ///
+    ///    `a < k/(N-1+k)` for `N=7` and `k=3`
+    ///    → `a < 3/9`
+    ///    → `a < 1/3`
+    ///    → `a < 0.333...`
+    ///
+    /// 4. `a < k/(N-1+k)` for `N=11` and `k=4`
+    ///    → `a < 4/14`
+    ///    → `a < 0.2857...`
+    ///
+    ///    `k/(N-1+k) < a` for `N=11` and `k=3`
+    ///    → `3/13 < a`
+    ///    → `0.2307... < a`
+    ///
+    /// The value `0.28125` satisfies all the above conditions.
+    /// (Also exactly represented by a binary floating-point number.)
+    ///
+    /// You can calculate the number of tolerated insertions (`k`) in an
+    /// `N`-letter term with:
+    ///
+    /// ```notrust
+    /// k = floor(k') where
+    /// k' = a * (N - 1 + k')
+    /// k' = a * (N - 1) + a * k'
+    /// (1 - a) * k' = a * (N - 1)
+    /// k' = (a * (N - 1)) / (1 - a)
+    /// a = 0.28125
+    /// ```
+    pub const DEFAULT_TAGGER_ARC_COST: f64 = 0.28125;
 
     /// Projects a given [`Cost`] to a scalar value.
     #[inline]
@@ -258,6 +328,19 @@ impl CostStrategy {
     /// matcher nodes.
     pub const fn max_ancestry_hops(&self) -> usize {
         self.max_consecutive_errors
+    }
+
+    /// Returns the arc cost for the tagger.
+    ///
+    /// This controls the tagger's preference for fillers over actual matches.
+    ///
+    /// If this cost is zero, the tagger won't produce any match.
+    ///
+    /// The higher this cost is, the more likely the tagger will produce too
+    /// speculative matches that represent only a small portion of the input
+    /// text.
+    pub const fn tagger_arc_cost(&self) -> f64 {
+        self.tagger_arc_cost
     }
 }
 
@@ -959,5 +1042,18 @@ mod tests {
             let cost_after = cost + CostDelta::Insertions(0);
             assert_eq!(cost_after, cost);
         }
+    }
+
+    #[test]
+    fn test_default_tagger_arc_cost_assumption() {
+        fn tolerated_insertions(n: usize) -> usize {
+            let a = CostStrategy::DEFAULT_TAGGER_ARC_COST;
+            let k_prime = (a * ((n as f64) - 1.0)) / (1.0 - a);
+            k_prime.floor() as usize
+        }
+        assert_eq!(tolerated_insertions(3), 0);
+        assert_eq!(tolerated_insertions(4), 1);
+        assert_eq!(tolerated_insertions(7), 2);
+        assert_eq!(tolerated_insertions(11), 3);
     }
 }

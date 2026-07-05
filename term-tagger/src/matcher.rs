@@ -35,7 +35,7 @@
 //!     matcher.process(symbol);
 //!
 //!     // 4-1. Examine the candidates.
-//!     for (i, candidate) in matcher.candidates().enumerate() {
+//!     for (i, candidate) in matcher.candidate_term_sets().enumerate() {
 //!         println!("Candidate {i}: {candidate:?}");
 //!     }
 //! }
@@ -68,16 +68,10 @@ pub struct MatcherPattern<S, T> {
     term_sets: Vec<TermSet>,
 }
 
-impl <S, T> MatcherPattern<S, T>
+impl<S, T> MatcherPattern<S, T>
 where
-    S: Clone + PartialEq,
-    T: Clone,
+    S: PartialEq,
 {
-    /// Starts a matcher.
-    pub fn start(&self, cost_strategy: CostStrategy) -> Matcher<'_, S, T> {
-        Matcher::new(self, cost_strategy)
-    }
-
     /// Collects all the nodes that can be activated by a given symbol.
     pub fn collect_nodes_accepting_symbol(&self, symbol: &S) -> Vec<NodeRef> {
         self.non_root_nodes()
@@ -87,6 +81,13 @@ where
             })
             .map(|(i, _)| NodeRef::new(i.try_into().expect("BUG: non-root node index must be > 0")))
             .collect()
+    }
+}
+
+impl<S, T> MatcherPattern<S, T> {
+    /// Starts a matcher.
+    pub fn start(&self, cost_strategy: CostStrategy) -> Matcher<'_, S, T> {
+        Matcher::new(self, cost_strategy)
     }
 
     /// Returns an iterator over non-root nodes with their indices.
@@ -115,11 +116,29 @@ where
         self.term_sets.get(term_set_ref.term_set_index)
     }
 
-    /// Returns the term tag corresponding to a given term index.
+    /// Iterates over the shortest terms in a given term set.
     ///
-    /// `None` if no term tag corresponds to the index.
-    fn get_term_tag(&self, term_index: usize) -> Option<&TermTag<T>> {
-        self.term_tags.get(term_index)
+    /// `None` if `term_set` exceeds the length of `term_tags`.
+    pub fn shortest_terms_in_term_set(
+        &self,
+        term_set: &TermSet,
+    ) -> Option<impl Iterator<Item = &T>> {
+        if term_set.term_range.end <= self.term_tags.len() {
+            Some(
+                term_set
+                    .term_range
+                    .clone()
+                    .map(|term_index| {
+                        self.term_tags
+                            .get(term_index)
+                            .expect("BUG: term_index must be within the bounds, because we have verified the term_range.end does not exceed the length of term_tags")
+                    })
+                    .filter(|term_tag| term_tag.term_len == term_set.min_term_len)
+                    .map(|term_tag| &term_tag.tag)
+            )
+        } else {
+            None
+        }
     }
 }
 
@@ -254,9 +273,19 @@ impl<T> TermTag<T> {
 
 /// Term set.
 #[derive(Clone, Debug)]
-pub(crate) struct TermSet {
+pub struct TermSet {
     term_range: Range<usize>,
     min_term_len: usize,
+}
+
+impl TermSet {
+    /// Empty term set.
+    ///
+    /// Works as a safe fallback.
+    pub const EMPTY: Self = Self {
+        term_range: 0..0,
+        min_term_len: 0,
+    };
 }
 
 /// Term set reference.
@@ -285,11 +314,7 @@ pub struct Matcher<'a, S, T> {
     min_cost: Cost,
 }
 
-impl<'a, S, T> Matcher<'a, S, T>
-where
-    S: Clone + PartialEq,
-    T: Clone,
-{
+impl<'a, S, T> Matcher<'a, S, T> {
     /// Initializes a matcher associated with a given pattern and cost strategy.
     fn new(pattern: &'a MatcherPattern<S, T>, cost_strategy: CostStrategy) -> Self {
         let mut paths = Vec::with_capacity(100);
@@ -301,7 +326,13 @@ where
             min_cost: Cost::default(),
         }
     }
+}
 
+impl<'a, S, T> Matcher<'a, S, T>
+where
+    S: Clone + PartialEq,
+    T: Clone,
+{
     /// Processes an input symbol.
     ///
     /// If you want to run multiple matchers in parallel, you should first call
@@ -317,7 +348,7 @@ where
     /// Use [`MatcherPattern::collect_nodes_accepting_symbol`] to collect
     /// activated nodes for a given symbol.
     ///
-    /// Call [`candidates`] to get the candidate term tags.
+    /// Call [`candidate_term_sets`] to get the candidate term sets.
     ///
     /// This method performs the following steps:
     ///
@@ -465,13 +496,11 @@ where
             .unwrap_or(Cost::INFINITY)
     }
 
-    /// Returns an iterator of current candidates.
-    pub fn candidates(&self) -> impl Iterator<Item = Candidate<T>> {
+    /// Returns an iterator of current candidate term sets.
+    pub fn candidate_term_sets(&self) -> impl Iterator<Item = CandidateTermSet> {
         // 1. lists all the term sets associated with the current paths
         // 2. calculates the minimum cost among them
         // 3. filters the term sets with the minimum cost
-        // 4. iterates over the tags of the shortest terms in the filtered term
-        //    sets
         let term_sets = self
             .paths
             .iter()
@@ -482,29 +511,12 @@ where
             .min_by(|a, b| self.compare_costs(&a.cost, &b.cost))
             .map(|ts| ts.cost.clone())
             .expect("BUG: there must be at least one path");
-        let best_term_sets = term_sets
+        term_sets
             .into_iter()
-            .filter(|ts| self.compare_costs(&ts.cost, &min_cost).is_le())
-            .collect::<Vec<_>>();
-        best_term_sets
-            .into_iter()
-            .flat_map(|ts| {
-                ts.term_set
-                    .term_range
-                    .map(|term_index| {
-                        self.pattern
-                            .get_term_tag(term_index)
-                            .expect("BUG: term tag must exist")
-                    })
-                    .filter(move |term_tag| term_tag.term_len == ts.term_set.min_term_len)
-                    .map(move |term_tag| Candidate {
-                        tag: term_tag.tag.clone(),
-                        cost: ts.cost.clone(),
-                    })
-            })
+            .filter(move |ts| self.compare_costs(&ts.cost, &min_cost).is_le())
     }
 
-    fn term_set_of_path(&self, path: &SharedPath<S>) -> CostedTermSet {
+    fn term_set_of_path(&self, path: &SharedPath<S>) -> CandidateTermSet {
         let node_body = self
             .pattern
             .get_node(&path.borrow().node_ref())
@@ -516,10 +528,16 @@ where
             .get_term_set(&term_set_ref)
             .expect("BUG: term set must exist");
         let truncations = term_set.min_term_len.saturating_sub(node_body.depth());
-        CostedTermSet {
+        CandidateTermSet {
             term_set: term_set.clone(),
             cost: path.borrow().cost() + CostDelta::Truncations(truncations),
         }
+    }
+
+    /// Returns the minimum cost.
+    #[inline]
+    pub(crate) fn minimum_cost(&self) -> &Cost {
+        &self.min_cost
     }
 
     #[inline]
@@ -609,19 +627,12 @@ impl<S> Path<S> {
 
 type SharedPath<S> = Rc<RefCell<Path<S>>>;
 
-/// Term set with an associated cost.
-///
-/// The cost includes
-/// - the cost of the path to reach the node associated with the term set
-/// - the truncation cost to match the shortest term in the term set
-struct CostedTermSet {
-    term_set: TermSet,
-    cost: Cost,
-}
-
-/// Candidate of matching results.
+/// Candidate of matching results, a term set with an associated cost.
 #[derive(Debug)]
-pub struct Candidate<T> {
-    pub tag: T,
+pub struct CandidateTermSet {
+    /// Candidate term set.
+    pub term_set: TermSet,
+    /// Cost of the path to reach the node associated with the term set, plus
+    /// the truncation cost to match the shortest term in the term set.
     pub cost: Cost,
 }
