@@ -32,16 +32,16 @@ where
 
 // Adds the terms to the builder.
 // `terms` must be sorted in ascending order.
-fn add_terms<S, T>(
+fn add_terms<'a, S, T>(
     builder: &mut MatcherPatternBuilder<S, T>,
-    terms: &[Term<S, T>],
+    terms: impl IntoIterator<Item = &'a Term<S, T>>,
 ) -> Vec<(usize, Term<S, T>)>
 where
-    S: Clone,
-    T: Clone,
+    S: Clone + 'a,
+    T: Clone + 'a,
 {
     terms
-        .iter()
+        .into_iter()
         .map(|term| builder.add_term(term.clone()))
         .collect()
 }

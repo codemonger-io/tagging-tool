@@ -1,6 +1,7 @@
 //! Term dictionary.
 
 use std::cmp::Ordering;
+use std::collections::BTreeSet;
 
 pub mod char;
 pub mod compiler;
@@ -13,15 +14,15 @@ pub mod compiler;
 #[derive(Debug, Default)]
 pub struct Dictionary<S, T> {
     // sorted in ascending order
-    terms: Vec<Term<S, T>>,
+    terms: BTreeSet<Term<S, T>>,
     // TODO: how about to apply term boundary constraints per dictionary?
     // adding constraints to individual terms might be too much.
 }
 
 impl<S, T> Dictionary<S, T>
 where
-    S: PartialOrd,
-    T: PartialOrd,
+    S: Ord,
+    T: Ord,
 {
     /// Adds a term to the dictionary.
     ///
@@ -34,13 +35,7 @@ where
     /// terms.
     pub fn add_term(&mut self, term: impl IntoTerm<S, Tag = T>) -> bool {
         let term = term.into_term();
-        let pos = self.terms.partition_point(|t| t < &term);
-        if self.terms.get(pos).is_some_and(|t| t == &term) {
-            false
-        } else {
-            self.terms.insert(pos, term);
-            true
-        }
+        self.terms.insert(term)
     }
 }
 
@@ -49,7 +44,7 @@ where
 /// `S` represents the type of symbols constituting a term.
 ///
 /// `T` represents the type of the tag associated with a term.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Term<S, T = ()> {
     symbols: Vec<QuantifiedSymbol<S>>,
 
@@ -65,16 +60,28 @@ impl<S, T> Term<S, T> {
     }
 }
 
-impl<S, T> PartialOrd for Term<S, T>
+impl<S, T> Ord for Term<S, T>
 where
-    S: PartialOrd,
-    T: PartialOrd,
+    S: Ord,
+    T: Ord,
 {
-    fn partial_cmp(&self, other: &Term<S, T>) -> Option<Ordering> {
-        match self.symbols.partial_cmp(&other.symbols) {
-            Some(Ordering::Equal) => self.tag.partial_cmp(&other.tag),
+    #[inline]
+    fn cmp(&self, other: &Term<S, T>) -> Ordering {
+        match self.symbols.cmp(&other.symbols) {
+            Ordering::Equal => self.tag.cmp(&other.tag),
             ord => ord,
         }
+    }
+}
+
+impl<S, T> PartialOrd for Term<S, T>
+where
+    S: Ord,
+    T: Ord,
+{
+    #[inline]
+    fn partial_cmp(&self, other: &Term<S, T>) -> Option<Ordering> {
+        Some(self.cmp(other))
     }
 }
 
@@ -120,7 +127,7 @@ where
 }
 
 /// Class of a symbol constituting a term.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum SymbolClass<S> {
     /// Exact symbol.
     Exact(S),
@@ -142,31 +149,42 @@ where
     }
 }
 
-impl<S> PartialOrd for SymbolClass<S>
+impl<S> Ord for SymbolClass<S>
 where
-    S: PartialOrd,
+    S: Ord,
 {
-    fn partial_cmp(&self, other: &SymbolClass<S>) -> Option<Ordering> {
+    #[inline]
+    fn cmp(&self, other: &SymbolClass<S>) -> Ordering {
         use SymbolClass::*;
         match (self, other) {
-            (Exact(s1), Exact(s2)) => s1.partial_cmp(s2),
-            (Exact(s1), Alternative(s2, _)) => match s1.partial_cmp(s2) {
-                Some(Ordering::Equal) => Some(Ordering::Less),
+            (Exact(s1), Exact(s2)) => s1.cmp(s2),
+            (Exact(s1), Alternative(s2, _)) => match s1.cmp(s2) {
+                Ordering::Equal => Ordering::Less,
                 ord => ord,
             }
-            (Alternative(s1, _), Exact(s2)) => match s1.partial_cmp(s2) {
-                Some(Ordering::Equal) => Some(Ordering::Greater),
+            (Alternative(s1, _), Exact(s2)) => match s1.cmp(s2) {
+                Ordering::Equal => Ordering::Greater,
                 ord => ord,
             }
             (Alternative(s1_0, s1_1), Alternative(s2_0, s2_1)) => {
-                [s1_0, s1_1].partial_cmp(&[s2_0, s2_1])
+                [s1_0, s1_1].cmp(&[s2_0, s2_1])
             }
         }
     }
 }
 
+impl<S> PartialOrd for SymbolClass<S>
+where
+    S: Ord,
+{
+    #[inline]
+    fn partial_cmp(&self, other: &SymbolClass<S>) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
 /// Quantified symbol(s).
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum QuantifiedSymbol<S> {
     /// Only one symbol.
     One(SymbolClass<S>),
@@ -193,24 +211,35 @@ where
     }
 }
 
-impl<S> PartialOrd for QuantifiedSymbol<S>
+impl<S> Ord for QuantifiedSymbol<S>
 where
-    S: PartialOrd,
+    S: Ord,
 {
-    fn partial_cmp(&self, other: &QuantifiedSymbol<S>) -> Option<Ordering> {
+    #[inline]
+    fn cmp(&self, other: &QuantifiedSymbol<S>) -> Ordering {
         use QuantifiedSymbol::*;
         match (self, other) {
-            (One(sc1), One(sc2)) => sc1.partial_cmp(sc2),
-            (One(sc1), OneOrMore(sc2)) => match sc1.partial_cmp(sc2) {
-                Some(Ordering::Equal) => Some(Ordering::Less),
+            (One(sc1), One(sc2)) => sc1.cmp(sc2),
+            (One(sc1), OneOrMore(sc2)) => match sc1.cmp(sc2) {
+                Ordering::Equal => Ordering::Less,
                 ord => ord,
             }
-            (OneOrMore(sc1), One(sc2)) => match sc1.partial_cmp(sc2) {
-                Some(Ordering::Equal) => Some(Ordering::Greater),
+            (OneOrMore(sc1), One(sc2)) => match sc1.cmp(sc2) {
+                Ordering::Equal => Ordering::Greater,
                 ord => ord,
             }
-            (OneOrMore(sc1), OneOrMore(sc2)) => sc1.partial_cmp(sc2),
+            (OneOrMore(sc1), OneOrMore(sc2)) => sc1.cmp(sc2),
         }
+    }
+}
+
+impl<S> PartialOrd for QuantifiedSymbol<S>
+where
+    S: Ord,
+{
+    #[inline]
+    fn partial_cmp(&self, other: &QuantifiedSymbol<S>) -> Option<Ordering> {
+        Some(self.cmp(other))
     }
 }
 
