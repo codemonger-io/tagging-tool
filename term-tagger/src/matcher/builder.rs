@@ -75,8 +75,8 @@ where
     /// A sequential index starting from 1 is assigned to the term set.
     /// Index 0 is reserved for the set of all terms.
     ///
-    /// If a term set with the same term range is already in the builder,
-    /// returns the index of the one in the builder.
+    /// Won't check for duplicate term sets, because it is too expensive if
+    /// there are millions of terms.
     ///
     /// Panics if `term_range` is empty or the end of `term_range` exceeds the
     /// number of terms in the builder.
@@ -86,27 +86,17 @@ where
     ) -> TermSetRef {
         assert!(!term_range.is_empty());
         assert!(term_range.end <= self.term_tags.len());
-        let term_set_index = self
-            .term_sets
+        let term_set_index = self.term_sets.len();
+        let min_term_len = self
+            .term_tags[term_range.clone()]
             .iter()
-            .position(|ts| ts.term_range == term_range);
-        let term_set_index = match term_set_index {
-            Some(i) => i,
-            None => {
-                let term_set_index = self.term_sets.len();
-                let min_term_len = self
-                    .term_tags[term_range.clone()]
-                    .iter()
-                    .map(|tag| tag.term_len)
-                    .min()
-                    .expect("BUG: term range must not be empty");
-                self.term_sets.push(TermSet {
-                    term_range,
-                    min_term_len,
-                });
-                term_set_index
-            }
-        };
+            .map(|tag| tag.term_len)
+            .min()
+            .expect("BUG: term range must not be empty");
+        self.term_sets.push(TermSet {
+            term_range,
+            min_term_len,
+        });
         // 0 is reserved for the set of all terms
         let term_set_index = term_set_index + 1;
         TermSetRef::new(term_set_index.try_into().expect("BUG: term set index must be > 0"))
@@ -178,10 +168,11 @@ mod tests {
         let mut builder = MatcherPatternBuilder::<char, u64>::default();
         builder.add_term(WithTag("halo", 1u64).into_term());
         assert_eq!(builder.term_tags.len(), 1);
-        let term_set_0_1 = builder.add_term_set(0..1);
-        assert_eq!(term_set_0_1, TermSetRef::new(1.try_into().unwrap()));
-        assert_eq!(builder.add_term_set(0..1), term_set_0_1);
+        assert_eq!(builder.add_term_set(0..1), TermSetRef::new(1.try_into().unwrap()));
         assert_eq!(builder.term_sets.len(), 1);
+        // - duplicate term
+        assert_eq!(builder.add_term_set(0..1), TermSetRef::new(2.try_into().unwrap()));
+        assert_eq!(builder.term_sets.len(), 2);
 
         // five terms
         let mut builder = MatcherPatternBuilder::<char, u64>::default();
@@ -191,31 +182,25 @@ mod tests {
         builder.add_term(WithTag("zen", 4u64).into_term());
         builder.add_term(WithTag("zero", 5u64).into_term());
         assert_eq!(builder.term_tags.len(), 5);
-        let term_set_0_3 = builder.add_term_set(0..3);
-        assert_eq!(term_set_0_3, TermSetRef::new(1.try_into().unwrap()));
-        let term_set_0_1 = builder.add_term_set(0..1);
-        assert_eq!(term_set_0_1, TermSetRef::new(2.try_into().unwrap()));
-        let term_set_1_3 = builder.add_term_set(1..3);
-        assert_eq!(term_set_1_3, TermSetRef::new(3.try_into().unwrap()));
-        let term_set_1_2 = builder.add_term_set(1..2);
-        assert_eq!(term_set_1_2, TermSetRef::new(4.try_into().unwrap()));
-        let term_set_2_3 = builder.add_term_set(2..3);
-        assert_eq!(term_set_2_3, TermSetRef::new(5.try_into().unwrap()));
-        let term_set_3_5 = builder.add_term_set(3..5);
-        assert_eq!(term_set_3_5, TermSetRef::new(6.try_into().unwrap()));
-        let term_set_3_4 = builder.add_term_set(3..4);
-        assert_eq!(term_set_3_4, TermSetRef::new(7.try_into().unwrap()));
-        let term_set_4_5 = builder.add_term_set(4..5);
-        assert_eq!(term_set_4_5, TermSetRef::new(8.try_into().unwrap()));
+        assert_eq!(builder.add_term_set(0..3), TermSetRef::new(1.try_into().unwrap()));
+        assert_eq!(builder.add_term_set(0..1), TermSetRef::new(2.try_into().unwrap()));
+        assert_eq!(builder.add_term_set(1..3), TermSetRef::new(3.try_into().unwrap()));
+        assert_eq!(builder.add_term_set(1..2), TermSetRef::new(4.try_into().unwrap()));
+        assert_eq!(builder.add_term_set(2..3), TermSetRef::new(5.try_into().unwrap()));
+        assert_eq!(builder.add_term_set(3..5), TermSetRef::new(6.try_into().unwrap()));
+        assert_eq!(builder.add_term_set(3..4), TermSetRef::new(7.try_into().unwrap()));
+        assert_eq!(builder.add_term_set(4..5), TermSetRef::new(8.try_into().unwrap()));
         assert_eq!(builder.term_sets.len(), 8);
-        assert_eq!(builder.add_term_set(0..3), term_set_0_3);
-        assert_eq!(builder.add_term_set(0..1), term_set_0_1);
-        assert_eq!(builder.add_term_set(1..3), term_set_1_3);
-        assert_eq!(builder.add_term_set(1..2), term_set_1_2);
-        assert_eq!(builder.add_term_set(2..3), term_set_2_3);
-        assert_eq!(builder.add_term_set(3..5), term_set_3_5);
-        assert_eq!(builder.add_term_set(3..4), term_set_3_4);
-        assert_eq!(builder.add_term_set(4..5), term_set_4_5);
+        // - duplicate terms
+        assert_eq!(builder.add_term_set(0..3), TermSetRef::new(9.try_into().unwrap()));
+        assert_eq!(builder.add_term_set(0..1), TermSetRef::new(10.try_into().unwrap()));
+        assert_eq!(builder.add_term_set(1..3), TermSetRef::new(11.try_into().unwrap()));
+        assert_eq!(builder.add_term_set(1..2), TermSetRef::new(12.try_into().unwrap()));
+        assert_eq!(builder.add_term_set(2..3), TermSetRef::new(13.try_into().unwrap()));
+        assert_eq!(builder.add_term_set(3..5), TermSetRef::new(14.try_into().unwrap()));
+        assert_eq!(builder.add_term_set(3..4), TermSetRef::new(15.try_into().unwrap()));
+        assert_eq!(builder.add_term_set(4..5), TermSetRef::new(16.try_into().unwrap()));
+        assert_eq!(builder.term_sets.len(), 16);
     }
 
     #[test]
@@ -523,10 +508,10 @@ mod tests {
             }
             assert_eq!(builder.term_tags.len(), n);
 
-            let term_set_ref = builder.add_term_set(r.clone());
-            assert_eq!(term_set_ref, TermSetRef::new(1.try_into().unwrap()));
-            assert_eq!(builder.add_term_set(r), term_set_ref);
+            assert_eq!(builder.add_term_set(r.clone()), TermSetRef::new(1.try_into().unwrap()));
             assert_eq!(builder.term_sets.len(), 1);
+            assert_eq!(builder.add_term_set(r), TermSetRef::new(2.try_into().unwrap()));
+            assert_eq!(builder.term_sets.len(), 2);
         }
     }
 }
