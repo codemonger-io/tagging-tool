@@ -123,7 +123,6 @@ where
         self.nodes.push(NodeBody::new_symbol(
             symbol,
             parent_node.depth() + 1,
-            parent_ref,
             term_set_ref,
         ));
         NodeRef::new(node_index.try_into().expect("BUG: node index must be > 0"))
@@ -237,9 +236,8 @@ mod tests {
             NodeBody::Symbol {
                 symbol: QuantifiedSymbol::One(SymbolClass::Exact('h')),
                 depth: 1,
-                parent_ref,
                 term_set_ref,
-            } if *parent_ref == NodeRef::ROOT && *term_set_ref == term_set_0_3,
+            } if *term_set_ref == term_set_0_3,
         ));
         // adds ()-h-[a]
         let node_ref_2 = builder.add_symbol_node(
@@ -253,9 +251,8 @@ mod tests {
             NodeBody::Symbol {
                 symbol: QuantifiedSymbol::One(SymbolClass::Exact('a')),
                 depth: 2,
-                parent_ref,
                 term_set_ref,
-            } if *parent_ref == node_ref_1 && *term_set_ref == term_set_0_1,
+            } if *term_set_ref == term_set_0_1,
         ));
         // adds ()-h-a-[l]
         let node_ref_3 = builder.add_symbol_node(
@@ -269,9 +266,8 @@ mod tests {
             NodeBody::Symbol {
                 symbol: QuantifiedSymbol::One(SymbolClass::Exact('l')),
                 depth: 3,
-                parent_ref,
                 term_set_ref,
-            } if *parent_ref == node_ref_2 && *term_set_ref == term_set_0_1,
+            } if *term_set_ref == term_set_0_1,
         ));
         // adds ()-h-a-l-[o]
         let node_ref_4 = builder.add_symbol_node(
@@ -285,9 +281,8 @@ mod tests {
             NodeBody::Symbol {
                 symbol: QuantifiedSymbol::One(SymbolClass::Exact('o')),
                 depth: 4,
-                parent_ref,
                 term_set_ref,
-            } if *parent_ref == node_ref_3 && *term_set_ref == term_set_0_1,
+            } if *term_set_ref == term_set_0_1,
         ));
         // adds ()-h-[e]
         let node_ref_5 = builder.add_symbol_node(
@@ -301,9 +296,8 @@ mod tests {
             NodeBody::Symbol {
                 symbol: QuantifiedSymbol::One(SymbolClass::Exact('e')),
                 depth: 2,
-                parent_ref,
                 term_set_ref,
-            } if *parent_ref == node_ref_1 && *term_set_ref == term_set_1_3,
+            } if *term_set_ref == term_set_1_3,
         ));
         // adds ()-h-e-[l]
         let node_ref_6 = builder.add_symbol_node(
@@ -317,9 +311,8 @@ mod tests {
             NodeBody::Symbol {
                 symbol: QuantifiedSymbol::One(SymbolClass::Exact('l')),
                 depth: 3,
-                parent_ref,
                 term_set_ref,
-            } if *parent_ref == node_ref_5 && *term_set_ref == term_set_1_2,
+            } if *term_set_ref == term_set_1_2,
         ));
         // adds ()-h-e-l-[l]
         let node_ref_7 = builder.add_symbol_node(
@@ -333,9 +326,8 @@ mod tests {
             NodeBody::Symbol {
                 symbol: QuantifiedSymbol::One(SymbolClass::Exact('l')),
                 depth: 4,
-                parent_ref,
                 term_set_ref,
-            } if *parent_ref == node_ref_6 && *term_set_ref == term_set_1_2,
+            } if *term_set_ref == term_set_1_2,
         ));
         // adds ()-h-e-l-l-[o]
         let node_ref_8 = builder.add_symbol_node(
@@ -349,9 +341,8 @@ mod tests {
             NodeBody::Symbol {
                 symbol: QuantifiedSymbol::One(SymbolClass::Exact('o')),
                 depth: 5,
-                parent_ref,
                 term_set_ref,
-            } if *parent_ref == node_ref_7 && *term_set_ref == term_set_1_2,
+            } if *term_set_ref == term_set_1_2,
         ));
         // adds ()-h-e-[r]
         let node_ref_9 = builder.add_symbol_node(
@@ -365,9 +356,8 @@ mod tests {
             NodeBody::Symbol {
                 symbol: QuantifiedSymbol::One(SymbolClass::Exact('r')),
                 depth: 3,
-                parent_ref,
                 term_set_ref,
-            } if *parent_ref == node_ref_5 && *term_set_ref == term_set_2_3,
+            } if *term_set_ref == term_set_2_3,
         ));
         // adds ()-h-e-r-[o]
         let node_ref_10 = builder.add_symbol_node(
@@ -381,9 +371,8 @@ mod tests {
             NodeBody::Symbol {
                 symbol: QuantifiedSymbol::One(SymbolClass::Exact('o')),
                 depth: 4,
-                parent_ref,
                 term_set_ref,
-            } if *parent_ref == node_ref_9 && *term_set_ref == term_set_2_3,
+            } if *term_set_ref == term_set_2_3,
         ));
         // adds ()-[z]
         let node_ref_11 = builder.add_symbol_node(
@@ -397,9 +386,8 @@ mod tests {
             NodeBody::Symbol {
                 symbol: QuantifiedSymbol::One(SymbolClass::Exact('z')),
                 depth: 1,
-                parent_ref,
                 term_set_ref,
-            } if *parent_ref == NodeRef::ROOT && *term_set_ref == term_set_3_5,
+            } if *term_set_ref == term_set_3_5,
         ));
         // adds ()-z-[e]
         let node_ref_12 = builder.add_symbol_node(
@@ -413,9 +401,8 @@ mod tests {
             NodeBody::Symbol {
                 symbol: QuantifiedSymbol::One(SymbolClass::Exact('e')),
                 depth: 2,
-                parent_ref,
                 term_set_ref,
-            } if *parent_ref == node_ref_11 && *term_set_ref == term_set_3_5,
+            } if *term_set_ref == term_set_3_5,
         ));
         // adds ()-z-e-[n]
         let node_ref_13 = builder.add_symbol_node(
@@ -429,9 +416,8 @@ mod tests {
             NodeBody::Symbol {
                 symbol: QuantifiedSymbol::One(SymbolClass::Exact('n')),
                 depth: 3,
-                parent_ref,
                 term_set_ref,
-            } if *parent_ref == node_ref_12 && *term_set_ref == term_set_3_4,
+            } if *term_set_ref == term_set_3_4,
         ));
         // adds ()-z-e-[r]
         let node_ref_14 = builder.add_symbol_node(
@@ -445,9 +431,8 @@ mod tests {
             NodeBody::Symbol {
                 symbol: QuantifiedSymbol::One(SymbolClass::Exact('r')),
                 depth: 3,
-                parent_ref,
                 term_set_ref,
-            } if *parent_ref == node_ref_12 && *term_set_ref == term_set_4_5,
+            } if *term_set_ref == term_set_4_5,
         ));
         // adds ()-z-e-r-[o]
         let node_ref_15 = builder.add_symbol_node(
@@ -461,9 +446,8 @@ mod tests {
             NodeBody::Symbol {
                 symbol: QuantifiedSymbol::One(SymbolClass::Exact('o')),
                 depth: 4,
-                parent_ref,
                 term_set_ref,
-            } if *parent_ref == node_ref_14 && *term_set_ref == term_set_4_5,
+            } if *term_set_ref == term_set_4_5,
         ));
     }
 

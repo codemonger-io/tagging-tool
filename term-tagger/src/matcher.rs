@@ -150,7 +150,6 @@ pub(crate) enum NodeBody<S> {
     Symbol {
         symbol: QuantifiedSymbol<S>,
         depth: usize,
-        parent_ref: NodeRef,
         term_set_ref: TermSetRef,
     },
 }
@@ -160,13 +159,11 @@ impl<S> NodeBody<S> {
     pub(crate) fn new_symbol(
         symbol: QuantifiedSymbol<S>,
         depth: usize,
-        parent_ref: NodeRef,
         term_set_ref: TermSetRef,
     ) -> Self {
         Self::Symbol {
             symbol,
             depth,
-            parent_ref,
             term_set_ref,
         }
     }
@@ -220,20 +217,27 @@ where
         if self.node_ref == other.node_ref {
             return Some(0);
         }
-        match other.body {
-            NodeBody::Root { .. } => None,
-            NodeBody::Symbol { parent_ref, .. } => {
-                if max_hops == 0 {
-                    None
-                } else {
-                    let parent_node = self
-                        .pattern
-                        .get_node(parent_ref)
-                        .expect("BUG: parent node must exist");
-                    self.count_transitions_to_node(&parent_node, max_hops - 1)
-                        .map(|n| n + 1)
-                }
+        // the term set of a parent node must be a superset of the term set of
+        // its child node
+        let self_term_set = self
+            .pattern
+            .get_term_set(&self.body.term_set_ref())
+            .expect("BUG: term set must exist");
+        let other_term_set = self
+            .pattern
+            .get_term_set(&other.body.term_set_ref())
+            .expect("BUG: term set must exist");
+        if self_term_set.contains(other_term_set) {
+            // child node must be deeper than parent node but at most
+            // `max_hops` deeper
+            if self.body.depth() < other.body.depth() {
+                Some(other.body.depth() - self.body.depth())
+                    .filter(|&hops| hops <= max_hops)
+            } else {
+                None
             }
+        } else {
+            None
         }
     }
 }
@@ -286,6 +290,13 @@ impl TermSet {
         term_range: 0..0,
         min_term_len: 0,
     };
+
+    /// Returns if this term set contains a given term set.
+    #[inline]
+    pub fn contains(&self, other: &TermSet) -> bool {
+        self.term_range.start <= other.term_range.start
+            && other.term_range.end <= self.term_range.end
+    }
 }
 
 /// Term set reference.
