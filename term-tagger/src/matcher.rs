@@ -210,10 +210,7 @@ where
     }
 
     /// Counts the number of transitions from this node to a given node.
-    ///
-    /// If the given node cannot be reached within `max_hops` transitions,
-    /// returns `None`.
-    fn count_transitions_to_node(&self, other: &Node<'a, S, T>, max_hops: usize) -> Option<usize> {
+    fn count_transitions_to_node(&self, other: &Node<'a, S, T>) -> Option<usize> {
         if self.node_ref == other.node_ref {
             return Some(0);
         }
@@ -228,14 +225,7 @@ where
             .get_term_set(&other.body.term_set_ref())
             .expect("BUG: term set must exist");
         if self_term_set.contains(other_term_set) {
-            // child node must be deeper than parent node but at most
-            // `max_hops` deeper
-            if self.body.depth() < other.body.depth() {
-                Some(other.body.depth() - self.body.depth())
-                    .filter(|&hops| hops <= max_hops)
-            } else {
-                None
-            }
+            other.body.depth().checked_sub(self.body.depth())
         } else {
             None
         }
@@ -243,6 +233,9 @@ where
 }
 
 /// Node reference.
+///
+/// `NodeRef` implements [`PartialOrd`] and [`Ord`] so that the `NodeRef` to
+/// a descendant node is always greater than the `NodeRef` to its parent node.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub struct NodeRef {
     node_index: usize,
@@ -257,6 +250,20 @@ impl NodeRef {
     /// Index 0 is reserved for the root node.
     pub fn new(node_index: NonZeroUsize) -> Self {
         Self { node_index: node_index.get() }
+    }
+}
+
+impl Ord for NodeRef {
+    #[inline]
+    fn cmp(&self, other: &Self) -> Ordering {
+        self.node_index.cmp(&other.node_index)
+    }
+}
+
+impl PartialOrd for NodeRef {
+    #[inline]
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
     }
 }
 
@@ -381,7 +388,9 @@ where
     ///
     /// 7. Replaces the current paths with the merged paths.
     ///
-    /// 8. Updates the minimum cost among the new current paths.
+    /// 8. Sorts the current paths by `NodeRef`s.
+    ///
+    /// 9. Updates the minimum cost among the new current paths.
     ///
     /// **CAUTION**: It will cause undefined behavior or panic if
     /// `activated_nodes` is not collected by [`MatcherPattern`] different from
@@ -397,6 +406,7 @@ where
             .filter(|p| self.project_cost(&p.cost()) <= cost_cutoff)
             .collect::<Vec::<_>>();
         self.paths = self.merge_paths(transition_paths, self_transition_paths);
+        self.paths.sort_by_key(|path| *path.borrow().node_ref());
         self.update_min_cost();
     }
 
@@ -420,12 +430,19 @@ where
         let max_hops = self.cost_strategy.max_ancestry_hops();
         self.paths
             .iter()
+            // descendant nodes have indices greater than their parents and
+            // paths are sorted by node indices, so we can stop searching when
+            // we reach a path with a node index greater than that of the
+            // activated node
+            .take_while(|path| path.borrow().node_ref() <= node_ref)
+            // node should be within `max_hops` deep
+            .filter(|path| node.body.depth() <= path.borrow().node_depth() + max_hops)
             .map(|path| {
                 let path_node = self
                     .pattern
                     .get_node(&path.borrow().node_ref())
                     .expect("BUG: path node must exist");
-                path_node.count_transitions_to_node(&node, max_hops)
+                path_node.count_transitions_to_node(&node)
                     .and_then(|num_hops| {
                         if num_hops == 0 {
                             // num_hops=0 means a self-transition, which will be
@@ -449,6 +466,7 @@ where
                 Path::new_node(
                     path.clone(),
                     node_ref,
+                    node.body.depth(),
                     Some(symbol.clone()),
                     CostDelta::Deletions(deletions),
                 )
@@ -461,6 +479,7 @@ where
             Path::new_node(
                 path.clone(),
                 path.borrow().node_ref(),
+                path.borrow().node_depth(),
                 None,
                 CostDelta::Insertions(1),
             )
@@ -520,8 +539,7 @@ where
         let min_cost = term_sets
             .iter()
             .min_by(|a, b| self.compare_costs(&a.cost, &b.cost))
-            .map(|ts| ts.cost.clone())
-            .expect("BUG: there must be at least one path");
+            .map_or_else(|| Cost::default(), |ts| ts.cost.clone());
         term_sets
             .into_iter()
             .filter(move |ts| self.compare_costs(&ts.cost, &min_cost).is_le())
@@ -579,6 +597,7 @@ enum Path<S> {
     Node {
         parent: SharedPath<S>,
         node_ref: NodeRef,
+        node_depth: usize,
         symbol: Option<QuantifiedSymbol<S>>,
         cost_delta: CostDelta,
         cached_cost: OnceCell<Cost>,
@@ -589,12 +608,14 @@ impl<S> Path<S> {
     fn new_node(
         parent: SharedPath<S>,
         node_ref: &NodeRef,
+        node_depth: usize,
         symbol: Option<QuantifiedSymbol<S>>,
         cost_delta: CostDelta,
     ) -> Self {
         Self::Node {
             parent,
             node_ref: node_ref.clone(),
+            node_depth,
             symbol,
             cost_delta,
             cached_cost: OnceCell::new(),
@@ -632,6 +653,13 @@ impl<S> Path<S> {
         match self {
             Self::Root => &NodeRef::ROOT,
             Self::Node { node_ref, .. } => node_ref,
+        }
+    }
+
+    const fn node_depth(&self) -> usize {
+        match self {
+            Self::Root => 0,
+            Self::Node { node_depth, .. } => *node_depth,
         }
     }
 }
