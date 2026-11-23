@@ -327,7 +327,7 @@ impl CostStrategy {
     /// Returns the number of hops before stopping the ancestry check of
     /// matcher nodes.
     pub const fn max_ancestry_hops(&self) -> usize {
-        self.max_consecutive_errors
+        self.max_consecutive_errors + 1
     }
 
     /// Returns the arc cost for the tagger.
