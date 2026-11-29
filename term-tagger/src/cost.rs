@@ -231,6 +231,15 @@ pub struct CostStrategy {
     pub tagger_arc_cost: f64,
 }
 
+impl CostStrategy {
+    pub fn with_max_consecutive_errors(max_consecutive_errors: usize) -> Self {
+        Self {
+            max_consecutive_errors,
+            tagger_arc_cost: Self::DEFAULT_TAGGER_ARC_COST,
+        }
+    }
+}
+
 impl Default for CostStrategy {
     fn default() -> Self {
         Self {
