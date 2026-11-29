@@ -378,8 +378,9 @@ where
     /// Processes an input symbol.
     ///
     /// If you want to run multiple matchers in parallel, you should first call
-    /// [`Pattern::collect_nodes_accepting_symbol`] and reuse the collected
-    /// nodes to update matchers by calling [`update_paths_to_nodes`] directly.
+    /// [`MatcherPattern::collect_nodes_accepting_symbol`] and reuse the
+    /// collected nodes to update matchers by calling
+    /// [`Matcher::update_paths_to_nodes`] directly.
     pub fn process(&mut self, symbol: S) {
         let activated_nodes = self.pattern.collect_nodes_accepting_symbol(&symbol);
         self.update_paths_to_nodes(&activated_nodes);
@@ -390,7 +391,7 @@ where
     /// Use [`MatcherPattern::collect_nodes_accepting_symbol`] to collect
     /// activated nodes for a given symbol.
     ///
-    /// Call [`candidate_term_sets`] to get the candidate term sets.
+    /// Call [`Matcher::candidate_term_sets`] to get the candidate term sets.
     ///
     /// This method performs the following steps:
     ///

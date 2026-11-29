@@ -15,7 +15,7 @@ use crate::matcher::{
 /// Builder of [`MatcherPattern`].
 ///
 /// Each term is decomposed into a sequence of symbol nodes. The builder
-/// compresses terms into a tree of symbol nodes ([`NodeBody`]) where each node
+/// compresses terms into a tree of symbol nodes (`NodeBody`) where each node
 /// tells what symbols can follow and what terms can match at the node and its
 /// descendants. Here is an example of a node tree with the terms "halo",
 /// "hello", "hero", "zen", and "zero":
