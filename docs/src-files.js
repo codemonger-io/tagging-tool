@@ -1,0 +1,2 @@
+createSrcSidebar('[["term_tagger",["",[["dictionary",[],["char.rs","compiler.rs"]],["matcher",[],["builder.rs"]]],["cost.rs","dictionary.rs","lib.rs","matcher.rs","tagger.rs"]]]]');
+//{"start":19,"fragment_lengths":[158]}

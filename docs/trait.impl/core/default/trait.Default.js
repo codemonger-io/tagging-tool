@@ -1,0 +1,9 @@
+(function() {
+    const implementors = Object.fromEntries([["term_tagger",[["impl <a class=\"trait\" href=\"https://doc.rust-lang.org/1.99.1/core/default/trait.Default.html\" title=\"trait core::default::Default\">Default</a> for <a class=\"struct\" href=\"term_tagger/cost/struct.Cost.html\" title=\"struct term_tagger::cost::Cost\">Cost</a>",0],["impl <a class=\"trait\" href=\"https://doc.rust-lang.org/1.99.1/core/default/trait.Default.html\" title=\"trait core::default::Default\">Default</a> for <a class=\"struct\" href=\"term_tagger/cost/struct.CostStrategy.html\" title=\"struct term_tagger::cost::CostStrategy\">CostStrategy</a>",0],["impl&lt;S, T&gt; <a class=\"trait\" href=\"https://doc.rust-lang.org/1.99.1/core/default/trait.Default.html\" title=\"trait core::default::Default\">Default</a> for <a class=\"struct\" href=\"term_tagger/matcher/builder/struct.MatcherPatternBuilder.html\" title=\"struct term_tagger::matcher::builder::MatcherPatternBuilder\">MatcherPatternBuilder</a>&lt;S, T&gt;",0],["impl&lt;S: <a class=\"trait\" href=\"https://doc.rust-lang.org/1.99.1/core/default/trait.Default.html\" title=\"trait core::default::Default\">Default</a>, T: <a class=\"trait\" href=\"https://doc.rust-lang.org/1.99.1/core/default/trait.Default.html\" title=\"trait core::default::Default\">Default</a>&gt; <a class=\"trait\" href=\"https://doc.rust-lang.org/1.99.1/core/default/trait.Default.html\" title=\"trait core::default::Default\">Default</a> for <a class=\"struct\" href=\"term_tagger/dictionary/struct.Dictionary.html\" title=\"struct term_tagger::dictionary::Dictionary\">Dictionary</a>&lt;S, T&gt;",0]]]]);
+    if (window.register_implementors) {
+        window.register_implementors(implementors);
+    } else {
+        window.pending_implementors = implementors;
+    }
+})()
+//{"start":59,"fragment_lengths":[1571]}
