@@ -85,6 +85,22 @@ where
 }
 
 impl<S, T> MatcherPattern<S, T> {
+    /// Number of nodes.
+    ///
+    /// Available if the `diagnostics` feature is enabled.
+    #[cfg(feature = "diagnostics")]
+    pub const fn node_count(&self) -> usize {
+        self.nodes.len()
+    }
+
+    /// Number of term sets.
+    ///
+    /// Available if the `diagnostics` feature is enabled.
+    #[cfg(feature = "diagnostics")]
+    pub const fn term_set_count(&self) -> usize {
+        self.term_sets.len()
+    }
+
     /// Starts a matcher.
     pub fn start(&self, cost_strategy: CostStrategy) -> Matcher<'_, S, T> {
         Matcher::new(self, cost_strategy)
@@ -343,6 +359,14 @@ impl<'a, S, T> Matcher<'a, S, T> {
             paths,
             min_cost: Cost::default(),
         }
+    }
+
+    /// Number of candidate paths.
+    ///
+    /// Available if the `diagnostics` feature is enabled.
+    #[cfg(feature = "diagnostics")]
+    pub const fn path_count(&self) -> usize {
+        self.paths.len()
     }
 }
 
