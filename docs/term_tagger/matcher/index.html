@@ -1,0 +1,49 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Fuzzy matching of terms."><title>term_tagger::matcher - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../static.files/rustdoc-0c87338a.css"><meta name="rustdoc-vars" data-root-path="../../" data-static-root-path="../../static.files/" data-current-crate="term_tagger" data-themes="" data-resource-suffix="" data-rustdoc-version="1.99.1 (58cf8f9c3 2026-10-13)" data-channel="1.99.1" data-search-js="search-cf4fc35e.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../static.files/storage-41dd4d93.js"></script><script defer src="../sidebar-items.js"></script><script defer src="../../static.files/main-417ebf0a.js"></script><noscript><link rel="stylesheet" href="../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../static.files/favicon-044be391.svg"></head><body class="rustdoc mod"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">Module matcher</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../term_tagger/index.html">term_<wbr>tagger</a><span class="version">0.0.1</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Module matcher</a></h2><h3><a href="#">Sections</a></h3><ul class="block top-toc"><li><a href="#how-to-process-symbols-with-a-matcher" title="How to process symbols with a matcher">How to process symbols with a matcher</a><ul><li><a href="#starting-a-matcher-with-a-context" title="Starting a matcher with a context">Starting a matcher with a context</a></li></ul></li></ul><h3><a href="#modules">Module Items</a></h3><ul class="block"><li><a href="#modules" title="Modules">Modules</a></li><li><a href="#structs" title="Structs">Structs</a></li><li><a href="#traits" title="Traits">Traits</a></li></ul></section><div id="rustdoc-modnav"><h2 class="in-crate"><a href="../index.html">In crate term_<wbr>tagger</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../index.html">term_tagger</a></div><h1>Module <span>matcher</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../src/term_tagger/matcher.rs.html#1-702">Source</a> </span></div><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>Fuzzy matching of terms.</p>
+<h3 id="how-to-process-symbols-with-a-matcher"><a class="doc-anchor" href="#how-to-process-symbols-with-a-matcher">§</a>How to process symbols with a matcher</h3>
+<ol>
+<li>
+<p>Build a term dictionary.</p>
+</li>
+<li>
+<p>Compile a matcher pattern from the dictionary.</p>
+</li>
+<li>
+<p>Start a matcher.</p>
+</li>
+<li>
+<p>Process symbols one by one.</p>
+<ol>
+<li>Examine the output candidates.</li>
+</ol>
+</li>
+</ol>
+
+<div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>term_tagger::cost::CostStrategy;
+<span class="kw">use </span>term_tagger::dictionary::{WithTag, char::{CaseInsensitive, CharDictionary}};
+<span class="kw">use </span>term_tagger::matcher::MatcherPatternCompiler <span class="kw">as _</span>;
+
+<span class="comment">// 1. Build a term dictionary.
+</span><span class="kw">let </span><span class="kw-2">mut </span>dictionary = CharDictionary::&lt;<span class="kw-2">&amp;</span>str&gt;::default();
+dictionary.add_term(WithTag(CaseInsensitive(<span class="string">"hello"</span>), <span class="string">"Hello"</span>));
+dictionary.add_term(WithTag(CaseInsensitive(<span class="string">"world"</span>), <span class="string">"World"</span>));
+dictionary.add_term(WithTag(CaseInsensitive(<span class="string">"hello, world"</span>), <span class="string">"Hello, World"</span>));
+
+<span class="comment">// 2. Compile a matcher pattern from the dictionary.
+</span><span class="kw">let </span>matcher_pattern = dictionary.compile();
+
+<span class="comment">// 3. Start a matcher.
+</span><span class="kw">let </span><span class="kw-2">mut </span>matcher = matcher_pattern.start(CostStrategy::default());
+
+<span class="comment">// 4. Process symbols one by one.
+</span><span class="kw">let </span>input = <span class="string">"Hallo, world!"</span>;
+<span class="kw">for </span>symbol <span class="kw">in </span>input.chars() {
+    matcher.process(symbol);
+
+    <span class="comment">// 4-1. Examine the candidates.
+    </span><span class="kw">for </span>(i, candidate) <span class="kw">in </span>matcher.candidate_term_sets().enumerate() {
+        <span class="macro">println!</span>(<span class="string">"Candidate {i}: {candidate:?}"</span>);
+    }
+}</code></pre></div><h4 id="starting-a-matcher-with-a-context"><a class="doc-anchor" href="#starting-a-matcher-with-a-context">§</a>Starting a matcher with a context</h4>
+<p>Matching mostly happens in a context.
+Terms in English are often separated by spaces.</p>
+</div></details><h2 id="modules" class="section-header">Modules<a href="#modules" class="anchor">§</a></h2><dl class="item-table"><dt><a class="mod" href="builder/index.html" title="mod term_tagger::matcher::builder">builder</a></dt><dd>Builder of <a href="struct.MatcherPattern.html" title="struct term_tagger::matcher::MatcherPattern"><code>MatcherPattern</code></a>.</dd></dl><h2 id="structs" class="section-header">Structs<a href="#structs" class="anchor">§</a></h2><dl class="item-table"><dt><a class="struct" href="struct.CandidateTermSet.html" title="struct term_tagger::matcher::CandidateTermSet">Candidate<wbr>Term<wbr>Set</a></dt><dd>Candidate of matching results, a term set with an associated cost.</dd><dt><a class="struct" href="struct.Matcher.html" title="struct term_tagger::matcher::Matcher">Matcher</a></dt><dd>Matcher.</dd><dt><a class="struct" href="struct.MatcherPattern.html" title="struct term_tagger::matcher::MatcherPattern">Matcher<wbr>Pattern</a></dt><dd>Matcher pattern.</dd><dt><a class="struct" href="struct.NodeRef.html" title="struct term_tagger::matcher::NodeRef">NodeRef</a></dt><dd>Node reference.</dd><dt><a class="struct" href="struct.TermSet.html" title="struct term_tagger::matcher::TermSet">TermSet</a></dt><dd>Term set.</dd><dt><a class="struct" href="struct.TermSetRef.html" title="struct term_tagger::matcher::TermSetRef">Term<wbr>SetRef</a></dt><dd>Term set reference.</dd></dl><h2 id="traits" class="section-header">Traits<a href="#traits" class="anchor">§</a></h2><dl class="item-table"><dt><a class="trait" href="trait.MatcherPatternCompiler.html" title="trait term_tagger::matcher::MatcherPatternCompiler">Matcher<wbr>Pattern<wbr>Compiler</a></dt><dd>Compiler for a matcher pattern.</dd></dl></section></div></main></body></html>

@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["QuantifiedSymbol","SymbolClass"],"mod":["char","compiler"],"struct":["Dictionary","Term","WithTag"],"trait":["IntoTerm"]};

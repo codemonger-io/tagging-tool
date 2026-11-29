@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"mod":["builder"],"struct":["CandidateTermSet","Matcher","MatcherPattern","NodeRef","TermSet","TermSetRef"],"trait":["MatcherPatternCompiler"]};
