@@ -192,6 +192,12 @@ impl<'a, S, T> Segment<'a, S, T> {
         Self::TermSet(matcher_pattern, term_set, range)
     }
 
+    /// Returns if this segment is a filler.
+    #[inline]
+    pub fn is_filler(&self) -> bool {
+        matches!(self, Self::Filler(_, _))
+    }
+
     /// Iterates over terms in this segment.
     ///
     /// Returns an empty iterator if this segment is a filler.
@@ -202,6 +208,14 @@ impl<'a, S, T> Segment<'a, S, T> {
         };
         matcher_pattern.shortest_terms_in_term_set(term_set)
             .expect("BUG: term_set must be valid in the matcher_pattern, because matcher_pattern is associated with this segment and term_set should have been produced by matcher_pattern. and an empty term set should always be safe")
+    }
+
+    /// Returns the range of this segment in the input.
+    #[inline]
+    pub fn range(&self) -> &Range<usize> {
+        match self {
+            Self::Filler(_, range) | Self::TermSet(_, _, range) => range,
+        }
     }
 }
 
