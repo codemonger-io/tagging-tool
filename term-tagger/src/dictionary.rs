@@ -103,6 +103,21 @@ impl<S, T> IntoTerm<S> for Term<S, T> {
     }
 }
 
+impl<S> IntoTerm<S> for Vec<S> {
+    type Tag = ();
+
+    #[inline]
+    fn into_term(self) -> Term<S, Self::Tag> {
+        Term {
+            symbols: self
+                .into_iter()
+                .map(|s| QuantifiedSymbol::One(SymbolClass::Exact(s)))
+                .collect(),
+            tag: (),
+        }
+    }
+}
+
 /// Wrapper to tag a term with a given value.
 ///
 /// `S` is supposed to be [`IntoTerm`].
