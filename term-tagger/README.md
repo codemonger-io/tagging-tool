@@ -115,6 +115,10 @@ for (i, segment) in result.segments().iter().enumerate() {
 }
 ```
 
+## API Documentation
+
+You can find the [API documentation](https://codemonger-io.github.io/tagging-tool/term_tagger/) hosted on GitHub Pages.
+
 ## Details
 
 **TBD**
