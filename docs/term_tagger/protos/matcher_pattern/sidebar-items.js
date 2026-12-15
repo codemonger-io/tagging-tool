@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["file_descriptor"],"mod":["quantified_symbol","symbol_class"],"struct":["AlternativeSymbols","MatcherPattern","NodeBody","QuantifiedSymbol","SymbolClass","TermSet","TermTag"]};

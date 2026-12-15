@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["Error"],"mod":["matcher_pattern"],"trait":["IntoU64","Serialize","TryFromU64"]};

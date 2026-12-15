@@ -1,0 +1,9 @@
+(function() {
+    const implementors = Object.fromEntries([["term_tagger",[["impl ProtobufValue for <a class=\"struct\" href=\"term_tagger/protos/matcher_pattern/struct.AlternativeSymbols.html\" title=\"struct term_tagger::protos::matcher_pattern::AlternativeSymbols\">AlternativeSymbols</a>",0],["impl ProtobufValue for <a class=\"struct\" href=\"term_tagger/protos/matcher_pattern/struct.MatcherPattern.html\" title=\"struct term_tagger::protos::matcher_pattern::MatcherPattern\">MatcherPattern</a>",0],["impl ProtobufValue for <a class=\"struct\" href=\"term_tagger/protos/matcher_pattern/struct.NodeBody.html\" title=\"struct term_tagger::protos::matcher_pattern::NodeBody\">NodeBody</a>",0],["impl ProtobufValue for <a class=\"struct\" href=\"term_tagger/protos/matcher_pattern/struct.QuantifiedSymbol.html\" title=\"struct term_tagger::protos::matcher_pattern::QuantifiedSymbol\">QuantifiedSymbol</a>",0],["impl ProtobufValue for <a class=\"struct\" href=\"term_tagger/protos/matcher_pattern/struct.SymbolClass.html\" title=\"struct term_tagger::protos::matcher_pattern::SymbolClass\">SymbolClass</a>",0],["impl ProtobufValue for <a class=\"struct\" href=\"term_tagger/protos/matcher_pattern/struct.TermSet.html\" title=\"struct term_tagger::protos::matcher_pattern::TermSet\">TermSet</a>",0],["impl ProtobufValue for <a class=\"struct\" href=\"term_tagger/protos/matcher_pattern/struct.TermTag.html\" title=\"struct term_tagger::protos::matcher_pattern::TermTag\">TermTag</a>",0]]]]);
+    if (window.register_implementors) {
+        window.register_implementors(implementors);
+    } else {
+        window.pending_implementors = implementors;
+    }
+})()
+//{"start":59,"fragment_lengths":[1429]}
