@@ -3,7 +3,7 @@ resolver = "3"
 members = ["term-tagger"]
 
 [workspace.package]
-version = "0.0.1"
+version = "0.0.2"
 authors = ["Kikuo Emoto <kemoto@codemonger.io>"]
 description = "Tag terms"
 edition = "2024"
