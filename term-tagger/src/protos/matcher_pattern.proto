@@ -1,0 +1,81 @@
+// MatcherPattern.
+//
+// Constraints:
+// - Symbols can be represented as uint64 values; e.g., Unicode code points.
+// - Term tags can be represented as uint64 values.
+
+syntax = "proto3";
+
+// Representation of `MatcherPattern`.
+message MatcherPattern {
+  // Nodes.
+  //
+  // Does not include the root node.
+  repeated NodeBody nodes = 1;
+  // Tags associated with terms.
+  repeated TermTag term_tags = 2;
+  // Term sets.
+  repeated TermSet term_sets = 3;
+}
+
+// Representation of `NodeBody`.
+message NodeBody {
+  // Quantified symbol associated with this node.
+  QuantifiedSymbol symbol = 1;
+  // Depth of this node in the node tree.
+  uint32 depth = 2;
+  // Reference (index) to the term set associated with this node.
+  uint64 term_set_ref = 3;
+}
+
+// Representation of `QuantifiedSymbol`.
+message QuantifiedSymbol {
+  enum Quantifier {
+    // Only one symbol.
+    ONE = 0;
+    // One or more symbols.
+    ONE_OR_MORE = 1;
+  }
+
+  // Quantifier.
+  Quantifier quantifier = 1;
+  // Symbol class.
+  SymbolClass symbol = 2;
+}
+
+// Representation of `SymbolClass`.
+message SymbolClass {
+  oneof class {
+    // Exact symbol.
+    uint64 exact = 1;
+    // Alternative symbols.
+    AlternativeSymbols alternative = 2;
+  }
+}
+
+// Alternative symbols (part of `SymbolClass`).
+message AlternativeSymbols {
+  // First symbol.
+  uint64 first = 1;
+  // Second symbol.
+  uint64 second = 2;
+}
+
+// Representation of `TermTag`.
+message TermTag {
+  // Tag or its index.
+  uint64 tag = 1;
+  // Length of the term associated with this tag.
+  uint32 term_length = 2;
+}
+
+// Representation of `TermSet`.
+message TermSet {
+  // Start index of the term tag in this set (inclusive).
+  uint64 start_index = 1;
+  // Stop index of the term tag in this set (exclusive).
+  uint64 stop_index = 2;
+  // Minimum length of the terms in this set.
+  uint32 min_term_len = 3;
+}
+

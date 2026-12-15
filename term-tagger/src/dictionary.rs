@@ -5,6 +5,8 @@ use std::collections::BTreeSet;
 
 pub mod char;
 pub mod compiler;
+#[cfg(feature = "protobuf")]
+pub(crate) mod proto;
 
 /// Dictionary of terms.
 ///

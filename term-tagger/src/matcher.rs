@@ -56,6 +56,8 @@ use crate::cost::{Cost, CostDelta, CostStrategy};
 use crate::dictionary::QuantifiedSymbol;
 
 pub mod builder;
+#[cfg(feature = "protobuf")]
+pub mod proto;
 
 /// Matcher pattern.
 ///

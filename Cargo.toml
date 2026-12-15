@@ -10,3 +10,5 @@ edition = "2024"
 
 [workspace.dependencies]
 proptest = "1.11.0"
+protobuf = "3.7.2"
+
