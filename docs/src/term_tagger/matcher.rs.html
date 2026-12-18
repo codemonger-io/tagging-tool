@@ -694,7 +694,7 @@
 <a href=#694 id=694 data-nosnippet>694</a><span class="kw">type </span>SharedPath&lt;S&gt; = Rc&lt;RefCell&lt;Path&lt;S&gt;&gt;&gt;;
 <a href=#695 id=695 data-nosnippet>695</a>
 <a href=#696 id=696 data-nosnippet>696</a><span class="doccomment">/// Candidate of matching results, a term set with an associated cost.
-<a href=#697 id=697 data-nosnippet>697</a></span><span class="attr">#[derive(Debug)]
+<a href=#697 id=697 data-nosnippet>697</a></span><span class="attr">#[derive(Clone, Debug)]
 <a href=#698 id=698 data-nosnippet>698</a></span><span class="kw">pub struct </span>CandidateTermSet {
 <a href=#699 id=699 data-nosnippet>699</a>    <span class="doccomment">/// Candidate term set.
 <a href=#700 id=700 data-nosnippet>700</a>    </span><span class="kw">pub </span>term_set: TermSet,
