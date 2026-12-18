@@ -116,8 +116,7 @@ impl Cost {
     ///
     /// Sum of insertions, deletions, substitutions, truncations, pending
     /// insertions, and pending deletions.
-    #[inline]
-    pub fn errors(&self) -> usize {
+    pub const fn errors(&self) -> usize {
         self.deletions
             .saturating_add(self.insertions)
             .saturating_add(self.substitutions)
@@ -126,8 +125,28 @@ impl Cost {
             .saturating_add(self.pending_deletions)
     }
 
+    /// Number of deletions including pending ones.
+    pub const fn deletions(&self) -> usize {
+        self.deletions.saturating_add(self.pending_deletions)
+    }
+
+    /// Number of insertions including pending ones.
+    pub const fn insertions(&self) -> usize {
+        self.insertions.saturating_add(self.pending_insertions)
+    }
+
+    /// Number of substitutions.
+    pub const fn substitutions(&self) -> usize {
+        self.substitutions
+    }
+
+    /// Number of truncations.
+    pub const fn truncations(&self) -> usize {
+        self.truncations
+    }
+
     /// Returns if the cost is infinite.
-    pub fn is_infinity(&self) -> bool {
+    pub const fn is_infinity(&self) -> bool {
         self.errors() == usize::MAX
     }
 }

@@ -3,9 +3,8 @@ resolver = "3"
 members = ["term-tagger"]
 
 [workspace.package]
-version = "0.0.2"
+version = "0.0.3"
 authors = ["Kikuo Emoto <kemoto@codemonger.io>"]
-description = "Tag terms"
 edition = "2024"
 
 [workspace.dependencies]
