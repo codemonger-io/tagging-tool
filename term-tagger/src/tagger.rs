@@ -61,7 +61,7 @@ use std::cell::{OnceCell, RefCell};
 use std::ops::Range;
 use std::rc::Rc;
 
-use crate::cost::CostStrategy;
+use crate::cost::{Cost, CostStrategy};
 use crate::matcher::{CandidateTermSet, Matcher, MatcherPattern, NodeRef, TermSet};
 
 /// Tagger.
@@ -174,7 +174,7 @@ impl<'a, S, T> TaggerResult<'a, S, T> {
 /// Segment of the input.
 pub enum Segment<'a, S, T> {
     Filler(&'a MatcherPattern<S, T>, Range<usize>),
-    TermSet(&'a MatcherPattern<S, T>, TermSet, Range<usize>),
+    TermSet(&'a MatcherPattern<S, T>, CandidateTermSet, Range<usize>),
 }
 
 impl<'a, S, T> Segment<'a, S, T> {
@@ -186,7 +186,7 @@ impl<'a, S, T> Segment<'a, S, T> {
     /// Creates a new segment that represents a term set.
     fn new_term_set(
         matcher_pattern: &'a MatcherPattern<S, T>,
-        term_set: TermSet,
+        term_set: CandidateTermSet,
         range: Range<usize>,
     ) -> Self {
         Self::TermSet(matcher_pattern, term_set, range)
@@ -204,10 +204,20 @@ impl<'a, S, T> Segment<'a, S, T> {
     pub fn terms(&self) -> impl Iterator<Item = &T> {
         let (matcher_pattern, term_set) = match self {
             Self::Filler(matcher_pattern, _) => (*matcher_pattern, &TermSet::EMPTY),
-            Self::TermSet(matcher_pattern, term_set, _) => (*matcher_pattern, term_set),
+            Self::TermSet(matcher_pattern, term_set, _) => (*matcher_pattern, &term_set.term_set),
         };
         matcher_pattern.shortest_terms_in_term_set(term_set)
             .expect("BUG: term_set must be valid in the matcher_pattern, because matcher_pattern is associated with this segment and term_set should have been produced by matcher_pattern. and an empty term set should always be safe")
+    }
+
+    /// Returns the cost of this segment.
+    ///
+    /// Returns `None` if this segment is a filler.
+    pub fn cost(&self) -> Option<&Cost> {
+        match self {
+            Self::Filler(_, _) => None,
+            Self::TermSet(_, term_set, _) => Some(&term_set.cost),
+        }
     }
 
     /// Returns the range of this segment in the input.
@@ -357,7 +367,7 @@ impl CandidatePathNode {
             Self::Output(term_set, range) => {
                 segments.push(Segment::new_term_set(
                     matcher_pattern,
-                    term_set.term_set.clone(),
+                    term_set.clone(),
                     range.clone(),
                 ));
             }

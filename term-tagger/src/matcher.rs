@@ -694,7 +694,7 @@ impl<S> Path<S> {
 type SharedPath<S> = Rc<RefCell<Path<S>>>;
 
 /// Candidate of matching results, a term set with an associated cost.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct CandidateTermSet {
     /// Candidate term set.
     pub term_set: TermSet,
